@@ -1,52 +1,95 @@
 # Kitsu Publisher for DaVinci Resolve
 
-A DaVinci Resolve script that renders the current timeline and publishes it to [Kitsu](https://www.cg-wire.com/kitsu) in one click.
+A DaVinci Resolve script that renders the current timeline and publishes it to [Kitsu](https://www.cg-wire.com/kitsu) in one click — with full shot browsing, project creation, and smart path management.
 
 ---
 
 ## Install
 
-1. Copy `kitsu_resolve_publisher.py` to:
+1. Copy `kitsu_resolve_publisher_v4.py` to:
 
 ```
 %APPDATA%\Blackmagic Design\DaVinci Resolve\Support\Fusion\Scripts\Comp\
 ```
 
-2. Install dependencies into Resolve's Python. Run the script once — it will print the Python path in the console. Then in a regular command prompt:
+2. Dependencies (`gazu` and `requests`) are installed automatically on first run.
 
-```
-C:\Users\YourName\AppData\Local\Programs\Python\Python312\python.exe -m pip install gazu requests
-```
-
-> The exact path will be shown in the Resolve console when you first run the script. Look for the `sys.path` lines — find the one ending in `site-packages` under your user profile and use the `python.exe` one level above it.
-
-3. In Resolve: **Workspace ▸ Scripts ▸ kitsu_resolve_publisher**
+3. In Resolve: **Workspace ▸ Scripts ▸ kitsu_resolve_publisher_v4**
 
 ---
 
 ## Requirements
 
 - DaVinci Resolve Studio (the free version does not expose the render queue API)
-- `gazu` and `requests` installed into Resolve's Python (see above)
+- Internet access to your Kitsu server
 
 ---
 
-## Workflow
+## Workflows
 
-1. Open the panel from **Workspace ▸ Scripts**
-2. Sign in with your Kitsu server URL, email and password
-3. Select **Project → Sequence → Shot → Task**
-   - The current Resolve timeline is automatically renamed to match the selected shot
-4. Choose a render preset or leave on H.264 default
-5. Set the output folder
-6. Optionally add a comment and change the task status
-7. Click **Render & Publish** — Resolve renders the timeline, then uploads it to Kitsu
+### Workflow A — Fresh shot (create a new Resolve project)
 
-Credentials and all selections are saved and restored automatically on next launch.
+1. Run the script from **Workspace ▸ Scripts**
+2. Sign in with your Kitsu server URL, email and password *(saved automatically)*
+3. Click **Browse Shot & Create Project**
+4. Pick a Kitsu **Project → Sequence → Shot**
+5. A new Resolve project is created and opened, named:
+   ```
+   KitsuProject_Sequence_Shot_v001
+   ```
+   *(auto-increments to v002, v003 … if that name already exists)*
+6. Edit / grade your timeline
+7. Set the **Render Root Path** (e.g. `D:/MyProject/2DRenders`)
+8. Pick a **Task** and **Status**, add an optional comment
+9. Click **Render & Publish to Kitsu**
+
+The rendered file is saved to:
+```
+<Render Root>/<Sequence>/<Shot>/v001/KitsuProject_Sequence_Shot_v001.mp4
+```
+
+---
+
+### Workflow B — Assign shot to an existing Resolve project
+
+Use this when you already have a Resolve project you've been working in and want to link it to a Kitsu shot.
+
+1. Click **Assign Shot to Existing Project**
+2. Pick the Resolve project you want to copy from the dropdown
+3. Pick the matching Kitsu **Project → Sequence → Shot**
+4. The plugin **copies** the chosen project to a new one named `proj_seq_shot_v001`  
+   *(the original project is left completely untouched)*
+5. Continue from step 6 of Workflow A
+
+---
+
+### Workflow C — Re-open a previously published project
+
+1. Open the Resolve project *(already named `proj_seq_shot_vNNN`)*
+2. Run the script — it detects the name and **restores the full Kitsu context automatically**
+3. Go straight to **Render & Publish** — the version auto-increments
+
+---
+
+## Render Path Structure
+
+```
+<Render Root>/
+  <Sequence>/
+    <Shot>/
+      v001/
+        KitsuProject_Sequence_Shot_v001.mp4
+      v002/
+        KitsuProject_Sequence_Shot_v002.mp4
+```
+
+Folders are created automatically. The live path preview in the UI shows exactly where the file will land before you hit Render.
 
 ---
 
 ## Notes
 
-- Large files may cause nginx to return a 504 during upload. This is the server transcoding the video — the file was received. The script handles this and continues normally.
-- Requires Resolve Studio. The free version does not support scripted rendering.
+- **Project copy** uses Resolve's Export (.drp) → Import mechanism. The source project is never modified or deleted.
+- **Auto-detect** runs on every login. If the currently open Resolve project matches the `proj_seq_shot_vNNN` naming convention, the Kitsu context (project, sequence, shot, tasks) is restored with no manual selection needed.
+- **Large file uploads** may cause nginx to return a 504. This is the server transcoding the video — the file was received. The script handles this gracefully and continues.
+- Requires **Resolve Studio**. The free version does not support scripted rendering.
