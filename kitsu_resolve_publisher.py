@@ -154,7 +154,7 @@ def next_version_name(base, existing_names):
     pat  = re.compile(r'^' + re.escape(base) + r'_v(\d+)$', re.IGNORECASE)
     used = [int(m.group(1)) for n in existing_names for m in [pat.match(n)] if m]
     nv   = (max(used) + 1) if used else 1
-    return f"{base}_v{nv:03d}", nv
+    return f"{base}_v{nv:04d}", nv
 
 def version_from_name(name):
     m = re.search(r'_v(\d+)$', name, re.IGNORECASE)
@@ -377,9 +377,9 @@ def main():
         shot = state.get("sel_shot")
         if base and seq and shot and root:
             folder = os.path.join(root, sanitize(seq["name"]),
-                                  sanitize(shot["name"]), f"v{ver:03d}")
+                                  sanitize(shot["name"]), f"v{ver:04d}")
             itm["RenderPathPreview"].Text = (
-                f"→ {os.path.join(folder, base + f'_v{ver:03d}.mp4')}")
+                f"→ {os.path.join(folder, base + f'_v{ver:04d}.mp4')}")
         else:
             itm["RenderPathPreview"].Text = ""
 
@@ -775,9 +775,21 @@ def main():
         if not (root and base and seq and shot):
             log("[error] shot not assigned or render root missing"); return
 
-        file_stem = f"{base}_v{ver:03d}"
-        folder    = os.path.join(root, sanitize(seq["name"]),
-                                 sanitize(shot["name"]), f"v{ver:03d}")
+        seq_name = sanitize(seq["name"])
+        shot_name = sanitize(shot["name"])
+
+        file_stem = f"{seq_name}-{shot_name}_Rendering_v{ver:04d}"
+
+        folder = os.path.join(
+            root,
+            seq_name,
+            shot_name,
+            "Renders",
+            "2dRender",
+            "Rendering",
+            f"v{ver:04d}"
+        )
+
         os.makedirs(folder, exist_ok=True)
 
         sv = load_settings(); sv["render_root"] = root; sv["last_task"] = task["id"]
